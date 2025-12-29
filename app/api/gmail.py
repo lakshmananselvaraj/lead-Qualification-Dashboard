@@ -18,16 +18,19 @@ event_service = EventService()
 
 @router.get("/oauth/authorize")
 @rate_limit()
-async def gmail_oauth_authorize(redirect_uri: str = Query(..., description="OAuth redirect URI")):
+async def gmail_oauth_authorize(
+    redirect_uri: str = Query(
+        default="http://localhost:8000/api/gmail/oauth/callback",
+        description="OAuth redirect URI"
+    )
+):
     """
-    Get Gmail OAuth2 authorization URL
+    Get Gmail OAuth2 authorization URL and redirect to Google
     """
     try:
+        from fastapi.responses import RedirectResponse
         auth_url = gmail_service.get_authorization_url(redirect_uri)
-        return {
-            "authorization_url": auth_url,
-            "message": "Redirect user to this URL for authorization"
-        }
+        return RedirectResponse(url=auth_url)
     except Exception as e:
         logger.error(f"Error getting authorization URL: {str(e)}")
         raise HTTPException(
@@ -39,14 +42,21 @@ async def gmail_oauth_authorize(redirect_uri: str = Query(..., description="OAut
 @router.get("/oauth/callback")
 async def gmail_oauth_callback(
     code: str = Query(..., description="Authorization code"),
-    redirect_uri: str = Query(..., description="OAuth redirect URI")
+    redirect_uri: str = Query(
+        default="http://localhost:8000/api/gmail/oauth/callback",
+        description="OAuth redirect URI"
+    )
 ):
     """
     Handle OAuth2 callback and exchange code for token
     """
     try:
+        from fastapi.responses import RedirectResponse
         result = gmail_service.exchange_code_for_token(code, redirect_uri)
-        return result
+        
+        # Redirect to frontend success page
+        return RedirectResponse(url="http://localhost:3000/oauth/success")
+        
     except Exception as e:
         logger.error(f"Error in OAuth callback: {str(e)}")
         raise HTTPException(
@@ -59,7 +69,8 @@ async def gmail_oauth_callback(
 @rate_limit()
 async def sync_gmail_emails(
     background_tasks: BackgroundTasks,
-    max_results: int = Query(10, ge=1, le=50, description="Maximum emails to fetch")
+    max_results: int = Query(10, ge=1, le=50, description="Maximum emails to fetch"),
+    hours_back: int = Query(24, ge=1, le=168, description="Hours back to fetch emails (ignored, for compatibility)")
 ):
     """
     Sync new emails from Gmail and create leads

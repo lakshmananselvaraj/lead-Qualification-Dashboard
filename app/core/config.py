@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     GMAIL_CLIENT_ID: Optional[str] = None
     GMAIL_CLIENT_SECRET: Optional[str] = None
     GMAIL_MARK_AS_READ: bool = True
+    GMAIL_SYNC_INTERVAL: int = 300  # Sync interval in seconds (default: 5 minutes)
     
     # Instagram Graph API configuration
     INSTAGRAM_ACCESS_TOKEN: Optional[str] = None

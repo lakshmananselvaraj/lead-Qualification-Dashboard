@@ -63,19 +63,37 @@ class GmailService:
             logger.error(f"Error getting Gmail credentials: {str(e)}")
             return None
 
-    def _save_credentials(self, creds: Credentials) -> None:
+    def _save_credentials(self, creds: Credentials, user_id: str = None) -> None:
         """Save credentials to database"""
         try:
             supabase = get_supabase()
+            
+            # If user_id not provided, get it from the token
+            if not user_id:
+                try:
+                    from googleapiclient.discovery import build
+                    service = build('gmail', 'v1', credentials=creds)
+                    profile = service.users().getProfile(userId='me').execute()
+                    user_id = profile.get('emailAddress', 'default_user')
+                except Exception as e:
+                    logger.warning(f"Could not get user email, using default: {str(e)}")
+                    user_id = 'default_user'
+            
             token_data = {
+                'user_id': user_id,
                 'access_token': creds.token,
                 'refresh_token': creds.refresh_token,
-                'token_expiry': creds.expiry.isoformat() if creds.expiry else None,
-                'created_at': datetime.utcnow().isoformat()
+                'token_expiry': (creds.expiry.isoformat() if creds.expiry else 
+                                (datetime.utcnow() + timedelta(hours=1)).isoformat()),
+                'updated_at': datetime.utcnow().isoformat()
             }
             
-            supabase.table(self.token_table).insert(token_data).execute()
-            logger.info("Gmail credentials saved successfully")
+            # Use upsert to update existing token or insert new one
+            supabase.table(self.token_table)\
+                .upsert(token_data, on_conflict='user_id')\
+                .execute()
+            
+            logger.info(f"Gmail credentials saved successfully for user: {user_id}")
             
         except Exception as e:
             logger.error(f"Error saving Gmail credentials: {str(e)}")
@@ -136,11 +154,21 @@ class GmailService:
             flow.fetch_token(code=code)
             creds = flow.credentials
             
-            self._save_credentials(creds)
+            # Get user email from credentials
+            try:
+                service = build('gmail', 'v1', credentials=creds)
+                profile = service.users().getProfile(userId='me').execute()
+                user_id = profile.get('emailAddress', 'default_user')
+            except Exception as e:
+                logger.warning(f"Could not get user email: {str(e)}")
+                user_id = 'default_user'
+            
+            self._save_credentials(creds, user_id=user_id)
             
             return {
                 "status": "success",
-                "message": "Gmail authorization successful"
+                "message": "Gmail authorization successful",
+                "user_id": user_id
             }
             
         except Exception as e:

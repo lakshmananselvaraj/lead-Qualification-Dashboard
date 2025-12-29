@@ -6,6 +6,8 @@ import LeadsTable from '../components/LeadsTable'
 import LeadDetailModal from '../components/LeadDetailModal'
 import LoadingSkeleton from '../components/LoadingSkeleton'
 import ErrorState from '../components/ErrorState'
+import GmailSync from '../components/GmailSync'
+import InstagramSync from '../components/InstagramSync'
 
 export default function DashboardPage() {
   const [selectedLead, setSelectedLead] = useState(null)
@@ -27,6 +29,11 @@ export default function DashboardPage() {
 
   const handleCloseModal = () => {
     setSelectedLead(null)
+  }
+
+  const handleSyncComplete = () => {
+    // Refresh dashboard data after sync
+    refetch()
   }
 
   if (summaryError || leadsError) {
@@ -84,6 +91,12 @@ export default function DashboardPage() {
           />
         </div>
       )}
+
+      {/* Integration Controls */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <GmailSync onSyncComplete={handleSyncComplete} />
+        <InstagramSync onSyncComplete={handleSyncComplete} />
+      </div>
 
       <div className="bg-dark-card border border-dark-border rounded-lg p-6">
         <div className="flex items-center justify-between mb-6">

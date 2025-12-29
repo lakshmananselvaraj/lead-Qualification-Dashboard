@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom'
 import LeadCapturePage from './pages/LeadCapturePage'
 import DashboardPage from './pages/DashboardPage'
+import OAuthSuccessPage from './pages/OAuthSuccessPage'
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
           <Routes>
             <Route path="/" element={<DashboardPage />} />
             <Route path="/capture" element={<LeadCapturePage />} />
+            <Route path="/oauth/success" element={<OAuthSuccessPage />} />
           </Routes>
         </main>
       </div>

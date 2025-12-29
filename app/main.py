@@ -6,6 +6,7 @@ from app.core.config import settings
 from app.core.logger import logger
 from app.api import leads, dashboard, gmail, events, instagram
 from app.db.supabase import init_db
+from app.core.scheduler import scheduler
 
 
 @asynccontextmanager
@@ -16,10 +17,21 @@ async def lifespan(app: FastAPI):
     logger.info(f"Gmail Enabled: {settings.GMAIL_ENABLED}")
     logger.info(f"Instagram Enabled: {settings.INSTAGRAM_ENABLED}")
     logger.info(f"Rate Limiting Enabled: {settings.RATE_LIMIT_ENABLED}")
+    
+    # Initialize database
     await init_db()
     logger.info("Database initialized")
+    
+    # Start background scheduler for automated email syncing
+    if settings.GMAIL_ENABLED:
+        await scheduler.start()
+        logger.info("🤖 Automated email sync enabled (checks every 5 minutes)")
+    
     yield
+    
+    # Cleanup on shutdown
     logger.info("Shutting down...")
+    await scheduler.stop()
 
 
 app = FastAPI(

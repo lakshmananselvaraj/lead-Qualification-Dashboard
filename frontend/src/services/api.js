@@ -57,6 +57,32 @@ class ApiService {
   async searchLeads(query, limit = 20) {
     return this.request(`/dashboard/leads/search?query=${encodeURIComponent(query)}&limit=${limit}`)
   }
+
+  // Gmail Integration
+  async getGmailStatus() {
+    return this.request('/gmail/status')
+  }
+
+  async syncGmail(hoursBack = 24) {
+    return this.request(`/gmail/sync?hours_back=${hoursBack}`, {
+      method: 'POST'
+    })
+  }
+
+  async authorizeGmail() {
+    window.open('/api/gmail/oauth/authorize', '_blank', 'width=600,height=700')
+  }
+
+  // Instagram Integration
+  async getInstagramStatus() {
+    return this.request('/instagram/status')
+  }
+
+  async syncInstagram(hoursBack = 24) {
+    return this.request(`/instagram/sync?hours_back=${hoursBack}`, {
+      method: 'POST'
+    })
+  }
 }
 
 export default new ApiService()

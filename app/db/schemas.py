@@ -19,7 +19,7 @@ class LeadEmailInput(BaseModel):
     sender_email: EmailStr
     sender_name: Optional[str] = None
     subject: str
-    body: str = Field(..., min_length=1, max_length=10000)
+    body: str = Field(..., min_length=1, max_length=50000)
 
 
 class LeadResponse(BaseModel):
@@ -59,14 +59,14 @@ class DashboardSummary(BaseModel):
 
 
 class LeadEventCreate(BaseModel):
-    lead_id: str
+    lead_id: int
     event_type: str
     metadata: Optional[Dict[str, Any]] = None
 
 
 class LeadEventResponse(BaseModel):
-    id: str
-    lead_id: str
+    id: int
+    lead_id: int
     event_type: str
     metadata: Dict[str, Any]
     created_at: datetime
